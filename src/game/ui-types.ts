@@ -958,6 +958,7 @@ export interface Nethack3DEngineController {
 }
 
 export interface Nethack3DEngineOptions {
+  remoteServerUrl?: string;
   mountElement?: HTMLElement | null;
   uiAdapter: Nethack3DEngineUIAdapter;
   characterCreationConfig?: CharacterCreationConfig;

@@ -11,6 +11,7 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { TAARenderPass } from "three/examples/jsm/postprocessing/TAARenderPass.js";
 import { WorkerRuntimeBridge } from "../runtime";
 import type { RuntimeBridge, RuntimeEvent } from "../runtime";
+import { RemoteNetHackRuntime } from "../runtime/RemoteNetHackRuntime";
 import { FmodRuntime } from "../audio";
 import type { FmodRuntimeOptions, FmodThreadingDiagnostics } from "../audio";
 import {
@@ -520,6 +521,7 @@ class Nethack3DEngine implements Nethack3DEngineController {
   private camera!: THREE.PerspectiveCamera;
   private readonly mountElement: HTMLElement | null;
   private readonly uiAdapter: Nethack3DEngineUIAdapter;
+  private readonly remoteServerUrl?: string;
 
   private tileMap: TileMap = new Map();
   private glyphOverlayMap: GlyphOverlayMap = new Map();
@@ -1648,6 +1650,7 @@ class Nethack3DEngine implements Nethack3DEngineController {
 
   constructor(options: Nethack3DEngineOptions) {
     this.mountElement = options.mountElement ?? null;
+    this.remoteServerUrl = options.remoteServerUrl;
     this.uiAdapter = options.uiAdapter;
     this.characterCreationConfig = options.characterCreationConfig ?? {
       mode: "create",
@@ -7022,24 +7025,33 @@ class Nethack3DEngine implements Nethack3DEngineController {
       this.characterCreationConfig.runtimeVersion ?? "3.6.7",
     );
 
-    this.session = new WorkerRuntimeBridge(
-      (payload: RuntimeEvent) => {
-        this.handleRuntimeEvent(payload);
-      },
-      {
-        runtimeVersion: this.characterCreationConfig.runtimeVersion ?? "3.6.7",
-        characterCreation: {
-          mode: this.characterCreationConfig.mode,
-          name: this.characterCreationConfig.name,
-          role: this.characterCreationConfig.role,
-          race: this.characterCreationConfig.race,
-          gender: this.characterCreationConfig.gender,
-          align: this.characterCreationConfig.align,
+    if (this.remoteServerUrl) {
+      this.session = new RemoteNetHackRuntime(
+        { serverUrl: this.remoteServerUrl },
+        (payload: RuntimeEvent) => {
+          this.handleRuntimeEvent(payload);
         },
-        initOptions: this.characterCreationConfig.initOptions,
-        loggingEnabled: isLoggingEnabled(),
-      },
-    );
+      );
+    } else {
+      this.session = new WorkerRuntimeBridge(
+        (payload: RuntimeEvent) => {
+          this.handleRuntimeEvent(payload);
+        },
+        {
+          runtimeVersion: this.characterCreationConfig.runtimeVersion ?? "3.6.7",
+          characterCreation: {
+            mode: this.characterCreationConfig.mode,
+            name: this.characterCreationConfig.name,
+            role: this.characterCreationConfig.role,
+            race: this.characterCreationConfig.race,
+            gender: this.characterCreationConfig.gender,
+            align: this.characterCreationConfig.align,
+          },
+          initOptions: this.characterCreationConfig.initOptions,
+          loggingEnabled: isLoggingEnabled(),
+        },
+      );
+    }
 
     try {
       await this.session.start();

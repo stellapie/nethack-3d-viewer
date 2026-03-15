@@ -5681,11 +5681,14 @@ export default function App(): JSX.Element {
     if (!canvasRootRef.current || !characterCreationConfig) {
       return;
     }
+    const urlParams = new URLSearchParams(window.location.search);
+    const remoteUrl = urlParams.get('remote') || undefined;
     const engine = new Nethack3DEngine({
       mountElement: canvasRootRef.current,
       uiAdapter: adapter,
       characterCreationConfig,
       clientOptions,
+      remoteServerUrl: remoteUrl,
     });
     setEngineController(engine);
     registerDebugHelpers(engine);
