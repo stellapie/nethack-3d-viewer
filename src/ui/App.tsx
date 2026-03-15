@@ -3974,7 +3974,17 @@ export default function App(): JSX.Element {
   const canvasRootRef = useRef<HTMLDivElement | null>(null);
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const [characterCreationConfig, setCharacterCreationConfig] =
-    useState<CharacterCreationConfig | null>(null);
+    useState<CharacterCreationConfig | null>(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('remote')) {
+        return {
+          mode: 'random' as const,
+          playMode: 'normal' as const,
+          runtimeVersion: '3.6.7' as const,
+        };
+      }
+      return null;
+    });
   const [startupFlowStep, setStartupFlowStep] =
     useState<StartupFlowStep>("choose");
   const [runtimeVersion, setRuntimeVersion] =
